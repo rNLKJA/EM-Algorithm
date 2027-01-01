@@ -58,7 +58,7 @@ export interface Bin {
   x0: number;
   x1: number;
   count: number;
-  /** count / (n * width): comparable with a probability density */
+  /** count / (n * width), with n = sum of bin counts: comparable with a probability density */
   density: number;
 }
 
@@ -72,7 +72,8 @@ export function histogram(values: ArrayLike<number>, lo: number, hi: number, bin
     const k = v === hi ? bins - 1 : Math.floor((v - lo) / width);
     counts[k]++;
   }
-  const n = values.length || 1;
+  // Normalise like NumPy's density=True over the values that fall in [lo, hi].
+  const n = counts.reduce((s, c) => s + c, 0) || 1;
   return counts.map((count, k) => ({
     x0: lo + k * width,
     x1: lo + (k + 1) * width,

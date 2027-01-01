@@ -5,6 +5,7 @@ import {
   chiSquareCdf,
   chiSquareQuantile,
   contains,
+  histogram,
   invertMatrix,
   isPositiveDefinite,
   median,
@@ -35,6 +36,16 @@ describe("descriptive", () => {
   it("sampleSd uses n - 1", () => {
     expect(sampleSd([2, 4, 4, 4, 5, 5, 7, 9])).toBeCloseTo(2.13809, 5);
     expect(sampleSd([1])).toBeNaN();
+  });
+
+  it("histogram density integrates to one with values outside the range", () => {
+    // 3 of the 6 values lie outside [1, 10]; NumPy's density=True normalises by
+    // the binned count (3), not the input length (6). Checked with NumPy 2.4.6.
+    const bins = histogram([-2, 0.5, 2, 3, 4, 11], 1, 10, 9);
+    expect(bins.map((b) => b.count)).toEqual([0, 1, 1, 1, 0, 0, 0, 0, 0]);
+    bins.forEach((b, k) => expect(b.density).toBeCloseTo(k >= 1 && k <= 3 ? 1 / 3 : 0, 14));
+    const area = bins.reduce((s, b) => s + b.density * (b.x1 - b.x0), 0);
+    expect(area).toBeCloseTo(1, 12);
   });
 });
 
